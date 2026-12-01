@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstring>
 #include "robot_config.h"
+#include "low_speed_ff.h"
 namespace FeedforwardV10 {
 constexpr int COUNT = RobotConfig::FF_COUNT;
 constexpr int MAPS = 4; // 0=FWD_L, 1=FWD_R, 2=REV_L, 3=REV_R
@@ -62,6 +63,16 @@ inline float duty(const Calibration& v,float rpm,bool left){
     base=v.pwm[m][i]+t*(v.pwm[m][i+1]-v.pwm[m][i]);break;
   }
   const float result=base*v.scale[m];
+  // Retain the original calibrated >20-RPM/NVS path byte-for-byte logically.
+  // Only an explicitly configured, bounded, measured static PWM can modify FF
+  // between STOP_RPM and the first measured 20-RPM knot. Target RPM remains
+  // unchanged; PID, output slew, command timeout and motor fault remain active.
+  if (RobotConfig::LOW_SPEED_FF_ENABLED &&
+      magnitude < RobotConfig::FF_RPM[0]) {
+    return LowSpeedFF::compute(magnitude, RobotConfig::STOP_RPM,
+        RobotConfig::FF_RPM[0], v.pwm[m][0]*v.scale[m],
+        RobotConfig::LOW_SPEED_FF_BREAKAWAY_PWM[m], RobotConfig::PWM_MAX);
+  }
   return result<0?0:(result>RobotConfig::PWM_MAX?RobotConfig::PWM_MAX:result);
 }
 constexpr uint32_t MAGIC=0x46463130u; // FF10

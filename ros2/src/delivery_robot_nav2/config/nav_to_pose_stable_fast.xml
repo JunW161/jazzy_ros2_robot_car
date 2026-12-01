@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<!-- Nav2 Jazzy BT: hold a valid path across corners. No periodic 4-second replan.
+     Replan when goal changes or Global Costmap says path invalid.
+     Local collision monitoring stays enabled. If a new obstacle is ONLY in the
+     local costmap, planner cannot route around it without optional dynamic
+     global ObstacleLayer. Stop / fail safely instead of bypassing collision.
+     FollowPath failures retain a single bounded contextual local-clear retry,
+     plus one global-costmap clear / navigation retry. No forced blind BackUp.
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="1" name="NavigateRecovery">
+      <PipelineSequence name="FollowValidPathWithoutPeriodicReplanning">
+        <RateController hz="1.0">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <Fallback name="OnlyReplanWhenNeeded">
+              <ReactiveSequence>
+                <Inverter>
+                  <GlobalUpdatedGoal/>
+                </Inverter>
+                <IsPathValid path="{path}"/>
+              </ReactiveSequence>
+              <ComputePathToPose goal="{goal}" path="{path}"
+                planner_id="GridBased" error_code_id="{compute_path_error_code}"/>
+            </Fallback>
+            <ClearEntireCostmap name="ClearGlobalOnPlannerFailure"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="FollowPath"
+            error_code_id="{follow_path_error_code}"/>
+          <ClearEntireCostmap name="ClearLocalOnControllerFailure"
+            service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </PipelineSequence>
+      <ReactiveFallback name="BoundedRecovery">
+        <GoalUpdated/>
+        <Sequence name="OneCostmapRefreshBeforeGivingUp">
+          <ClearEntireCostmap name="ClearLocalRecovery"
+            service_name="local_costmap/clear_entirely_local_costmap"/>
+          <ClearEntireCostmap name="ClearGlobalRecovery"
+            service_name="global_costmap/clear_entirely_global_costmap"/>
+        </Sequence>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

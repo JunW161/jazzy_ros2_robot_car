@@ -61,7 +61,9 @@ constexpr int DEBUG_RELIABLE_ACK_MS=25;
 constexpr int LINK_DEBUG_MS=500;
 constexpr int CMD_TIMEOUT_MS=800;
 // No actual acceleration on losing commands: PWM must coast to 0 for safety.
-constexpr float MAX_WHEEL_RPM=100.0f;
+// Independent firmware ceiling for each commanded wheel (also covers direct /cmd_vel).
+// Over-limit commands latch CMD_LIMIT/stop; never silently increase motor PWM.
+constexpr float MAX_WHEEL_RPM=50.0f;
 constexpr float RPM_ALPHA=0.35f, D_ALPHA=0.15f;
 constexpr float PWM_SLEW_PER_S=600.0f, RPM_ACCEL_PER_S=120.0f, RPM_DECEL_PER_S=80.0f;
 constexpr float I_LIMIT_PWM=20.0f, PID_TRIM_LIMIT_PWM=25.0f;
@@ -82,6 +84,13 @@ constexpr float SYNC_RPM_PER_M=172.0f, SYNC_MAX_RPM=2.0f;
 // Effective rolling radius correction (calibrate from tape tests); 1.0 = geometry default.
 constexpr float LEFT_RADIUS_FACTOR=1.0f, RIGHT_RADIUS_FACTOR=1.0f;
 // Motor commands smaller than 20RPM are NOT covered by the measured FF table.
+// V5: Optional measured low-speed static-friction compensation (2..20 RPM).
+// OFF until all four PWM breakaway thresholds are measured on this exact robot.
+// Values are REAL driver PWM counts at the motor output, not extra RPM.
+// Order: forward LEFT, forward RIGHT, reverse LEFT, reverse RIGHT.
+// Do not exceed the actually measured 20-RPM feedforward duty for any map.
+constexpr bool LOW_SPEED_FF_ENABLED=false;
+static const float LOW_SPEED_FF_BREAKAWAY_PWM[4]={0.0f,0.0f,0.0f,0.0f};
 constexpr float STARTUP_MIN_PWM=54.0f;
 constexpr float STARTUP_MOVING_RPM=3.0f;
 constexpr int STARTUP_BOOST_MAX_MS=350;

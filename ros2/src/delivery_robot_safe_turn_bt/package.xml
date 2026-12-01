@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>delivery_robot_safe_turn_bt</name><version>0.1.0</version>
+  <description>Read-only scan/TF selector for signed Nav2 Spin recovery; no motor commands.</description>
+  <maintainer email="robot@example.invalid">Robot Maintainer</maintainer>
+  <license>Apache-2.0</license><buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>behaviortree_cpp</depend><depend>rclcpp</depend><depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend><depend>nav2_msgs</depend><depend>sensor_msgs</depend><depend>std_msgs</depend><depend>tf2</depend>
+  <depend>tf2_ros</depend><depend>tf2_geometry_msgs</depend><depend>nav2_util</depend><depend>nav2_behavior_tree</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

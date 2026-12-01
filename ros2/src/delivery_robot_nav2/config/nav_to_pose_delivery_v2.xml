@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<!--
+  Delivery BT for Nav2 Jazzy.
+  Phase 1: Wall-Fast RPP follows the path to XY, with MPPI fallback when RPP fails.
+  Phase 2: DWB RotateToGoalCritic completes the requested final yaw while
+           retaining the same local costmap and collision pipeline.
+  Path validity re-check at 2 Hz; refresh valid paths every 6 seconds.
+  Preserve 2-stage XY->DWB flow, smoother, collision and bounded recovery.
+  FollowPath explicitly selects both checker plugins to avoid relying on
+  Nav2's single-plugin fallback. Recovery remains bounded; no blind backup.
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="1" name="NavigateRecovery">
+      <PipelineSequence name="FollowValidPathThenAlignFinalPose">
+        <RateController hz="2.0">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <Fallback name="OnlyReplanWhenNeeded">
+              <ReactiveSequence>
+                <!-- In addition to invalid-path replanning, refresh a valid
+                     path after 6s so new LiDAR inflation costs can steer a
+                     detour before the original route becomes lethal. -->
+                <Inverter>
+                  <PathExpiringTimer seconds="6.0" path="{path}"/>
+                </Inverter>
+                <Inverter>
+                  <GlobalUpdatedGoal/>
+                </Inverter>
+                <IsPathValid path="{path}"/>
+              </ReactiveSequence>
+              <ComputePathToPose goal="{goal}" path="{path}"
+                planner_id="GridBased" error_code_id="{compute_path_error_code}"/>
+            </Fallback>
+            <ClearEntireCostmap name="ClearGlobalOnPlannerFailure"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="TrackAndAlignGoal">
+          <Sequence name="WallFastOrDetourThenPreciseGoalRotation">
+            <Fallback name="WallFastRPPThenMPPIDetour">
+              <!-- Preserve exact Wall-Fast normal driving. MPPI only on RPP failure. -->
+              <FollowPath path="{path}" controller_id="FollowPath"
+                goal_checker_id="position_goal_checker"
+                progress_checker_id="progress_checker"
+                error_code_id="{follow_path_error_code}"/>
+              <FollowPath path="{path}" controller_id="DetourMPPI"
+                goal_checker_id="position_goal_checker"
+                progress_checker_id="progress_checker"
+                error_code_id="{detour_follow_path_error_code}"/>
+            </Fallback>
+            <FollowPath path="{path}" controller_id="PreciseGoal"
+              goal_checker_id="goal_checker"
+              progress_checker_id="rotation_progress_checker"
+              error_code_id="{align_goal_error_code}"/>
+          </Sequence>
+          <ClearEntireCostmap name="ClearLocalOnFollowPathFailure"
+            service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </PipelineSequence>
+      <ReactiveFallback name="BoundedRecovery">
+        <GoalUpdated/>
+        <Sequence name="OneCostmapRefreshBeforeGivingUp">
+          <ClearEntireCostmap name="ClearLocalRecovery"
+            service_name="local_costmap/clear_entirely_local_costmap"/>
+          <ClearEntireCostmap name="ClearGlobalRecovery"
+            service_name="global_costmap/clear_entirely_global_costmap"/>
+        </Sequence>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

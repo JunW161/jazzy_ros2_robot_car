@@ -397,6 +397,37 @@ void microRosTask(void*){
                 }
             }
         }
+        // PRIORITY_ODOM_V6: /odom feeds EKF, TF, AMCL and Nav2.
+        // Publish immediately after IMU/Range, before nonessential debug streams.
+        // Keep Agent epoch and RELIABLE ACK bound; never fabricate TF.
+        if(now-lastOdom>=uint64_t(RobotConfig::ODOM_MS)*1000){
+            lastOdom=now;
+            int64_t epoch=rmw_uros_epoch_nanos();
+            if(epoch < 1600000000000000000LL){
+                if(!warnedClock){
+                    printf("WAIT time sync before publishing timestamped /odom\n");
+                    warnedClock=true;
+                }
+            }else{
+                WheelReport r;robot_drive_get_report(r);
+                // Timestamp is taken at publication, with <50-ms report snapshot lag.
+                copyStamp(odom.header.stamp,epoch);
+                odom.pose.pose.position.x=r.x;
+                odom.pose.pose.position.y=r.y;
+                odom.pose.pose.position.z=0.0;
+                odom.pose.pose.orientation.x=0;
+                odom.pose.pose.orientation.y=0;
+                odom.pose.pose.orientation.z=sin(r.yaw*0.5);
+                odom.pose.pose.orientation.w=cos(r.yaw*0.5);
+                odom.twist.twist.linear.x=r.linear;
+                odom.twist.twist.linear.y=0;
+                odom.twist.twist.linear.z=0;
+                odom.twist.twist.angular.z=r.angular;
+                rc=rcl_publish(&pubOdom,&odom,nullptr);
+                telemError("odom",rc,errOdom,lastPublishLog);
+            }
+        }
+
         if(now-lastHeading>=100000ULL){
             lastHeading=now;
             WheelReport r;robot_drive_get_report(r);
@@ -509,33 +540,6 @@ void microRosTask(void*){
             robot_drive_pid_status(pidStatusData);
             rc=rcl_publish(&pubPid,&pidStatus,nullptr);
             telemError("pid_status",rc,errPid,lastPublishLog);
-        }
-        if(now-lastOdom>=uint64_t(RobotConfig::ODOM_MS)*1000){
-            lastOdom=now;
-            int64_t epoch=rmw_uros_epoch_nanos();
-            if(epoch < 1600000000000000000LL){
-                if(!warnedClock){
-                    printf("WAIT time sync before publishing timestamped /odom\n");
-                    warnedClock=true;
-                }
-            }else{
-                WheelReport r;robot_drive_get_report(r);
-                // Timestamp is taken at publication, with <50-ms report snapshot lag.
-                copyStamp(odom.header.stamp,epoch);
-                odom.pose.pose.position.x=r.x;
-                odom.pose.pose.position.y=r.y;
-                odom.pose.pose.position.z=0.0;
-                odom.pose.pose.orientation.x=0;
-                odom.pose.pose.orientation.y=0;
-                odom.pose.pose.orientation.z=sin(r.yaw*0.5);
-                odom.pose.pose.orientation.w=cos(r.yaw*0.5);
-                odom.twist.twist.linear.x=r.linear;
-                odom.twist.twist.linear.y=0;
-                odom.twist.twist.linear.z=0;
-                odom.twist.twist.angular.z=r.angular;
-                rc=rcl_publish(&pubOdom,&odom,nullptr);
-                telemError("odom",rc,errOdom,lastPublishLog);
-            }
         }
         if(now-lastControl>=200000ULL){
             lastControl=now;

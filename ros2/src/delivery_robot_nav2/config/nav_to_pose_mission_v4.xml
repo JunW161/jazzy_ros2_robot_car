@@ -1,0 +1,1463 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence name="SingleStartupThenNavigation">
+      <Nav502 op="reset" goal="{goal}" />
+      <Wait502 mode="ready" goal="{goal}" />
+      <Wait502 mode="stopped" goal="{goal}" />
+      <Fallback name="SingleDWBStartupOrContinue">
+        <Sequence name="DWBToXYBearing">
+          <Nav502 op="startup" goal="{goal}" rotation_path="{rotation_path502}" />
+          <ReactiveSequence name="StartupHealth">
+            <Nav502 op="health" goal="{goal}" />
+            <Timeout msec="12000">
+              <FollowPath path="{rotation_path502}" controller_id="StartupRotate" goal_checker_id="startup_goal_checker" progress_checker_id="rotation_progress_checker" error_code_id="{startup_rotate_error_code}" />
+            </Timeout>
+          </ReactiveSequence>
+        </Sequence>
+        <AlwaysSuccess />
+      </Fallback>
+      <Wait502 mode="post_turn" goal="{goal}" />
+      <Nav502 op="data_recovered" goal="{goal}" />
+      <Fallback name="InitialPlanOrOneManualEscape">
+        <Sequence name="InitialGridBased">
+          <Nav502 op="health" goal="{goal}" />
+          <Nav502 op="start_plan" goal="{goal}" />
+          <Fallback name="InitialGridBased_PlannerAlternatives">
+            <Sequence name="InitialGridBased_PlannerAlternatives_CostAware502">
+              <Nav502 op="health" goal="{goal}" />
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="InitialGridBasedPrimary">
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="InitialGridBasedTight">
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="InitialGridBased_PlannerAlternatives_CostNear502">
+              <Nav502 op="health" goal="{goal}" />
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="InitialGridBasedFreshRetry">
+              <Wait wait_duration="0.4" />
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="InitialGridBased_PlannerAlternatives_RC2Detour">
+              <Nav502 op="health" goal="{goal}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+          </Fallback>
+        </Sequence>
+        <Sequence name="InitialBoundedRecovery">
+          <Wait502 mode="stopped" goal="{goal}" />
+          <Nav502 op="recovery_enter" goal="{goal}" />
+          <Fallback name="InitialForwardThenReverseThenSide">
+            <Sequence name="InitialForward1">
+              <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+              <ReactiveSequence name="InitialForwardMotionHealth1">
+                <Nav502 op="health" goal="{goal}" />
+                <Nav502 op="motion_event" goal="{goal}" />
+                <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+              </ReactiveSequence>
+              <Nav502 op="escape_done" goal="{goal}" />
+              <Wait502 mode="post_turn" goal="{goal}" />
+              <Fallback name="InitialForwardPlanOrStage2">
+                <Sequence name="InitialAfterForward1PlanToOriginalGoal">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="start_plan" goal="{goal}" />
+                  <Fallback name="InitialAfterForward1Planners">
+                    <Sequence name="InitialAfterForward1Planners_CostAware502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterForward1GridBased">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterForward1TightGrid">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterForward1Planners_CostNear502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterForward1Planners_FreshRetry">
+                      <Wait wait_duration="0.4" />
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterForward1Planners_RC2Detour">
+                      <Nav502 op="health" goal="{goal}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                  </Fallback>
+                </Sequence>
+                <Sequence name="InitialForward2">
+                  <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                  <ReactiveSequence name="InitialForwardMotionHealth2">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="motion_event" goal="{goal}" />
+                    <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                  </ReactiveSequence>
+                  <Nav502 op="escape_done" goal="{goal}" />
+                  <Wait502 mode="post_turn" goal="{goal}" />
+                  <Fallback name="InitialForwardPlanOrStage3">
+                    <Sequence name="InitialAfterForward2PlanToOriginalGoal">
+                      <Nav502 op="health" goal="{goal}" />
+                      <Nav502 op="start_plan" goal="{goal}" />
+                      <Fallback name="InitialAfterForward2Planners">
+                        <Sequence name="InitialAfterForward2Planners_CostAware502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="InitialAfterForward2GridBased">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="InitialAfterForward2TightGrid">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="InitialAfterForward2Planners_CostNear502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="InitialAfterForward2Planners_FreshRetry">
+                          <Wait wait_duration="0.4" />
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="InitialAfterForward2Planners_RC2Detour">
+                          <Nav502 op="health" goal="{goal}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                      </Fallback>
+                    </Sequence>
+                    <Sequence name="InitialForward3">
+                      <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                      <ReactiveSequence name="InitialForwardMotionHealth3">
+                        <Nav502 op="health" goal="{goal}" />
+                        <Nav502 op="motion_event" goal="{goal}" />
+                        <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                      </ReactiveSequence>
+                      <Nav502 op="escape_done" goal="{goal}" />
+                      <Wait502 mode="post_turn" goal="{goal}" />
+                      <Sequence name="InitialAfterForward3PlanToOriginalGoal">
+                        <Nav502 op="health" goal="{goal}" />
+                        <Nav502 op="start_plan" goal="{goal}" />
+                        <Fallback name="InitialAfterForward3Planners">
+                          <Sequence name="InitialAfterForward3Planners_CostAware502">
+                            <Nav502 op="health" goal="{goal}" />
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="InitialAfterForward3GridBased">
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="InitialAfterForward3TightGrid">
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="InitialAfterForward3Planners_CostNear502">
+                            <Nav502 op="health" goal="{goal}" />
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="InitialAfterForward3Planners_FreshRetry">
+                            <Wait wait_duration="0.4" />
+                            <Nav502 op="health" goal="{goal}" />
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="InitialAfterForward3Planners_RC2Detour">
+                            <Nav502 op="health" goal="{goal}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                        </Fallback>
+                      </Sequence>
+                    </Sequence>
+                  </Fallback>
+                </Sequence>
+              </Fallback>
+            </Sequence>
+            <Sequence name="InitialReverse1">
+              <Nav502 op="escape_probe" goal="{goal}" direction="reverse" distance="0.08" />
+              <ReactiveSequence name="InitialReverseMotionHealth1">
+                <Nav502 op="health" goal="{goal}" />
+                <Nav502 op="motion_event" goal="{goal}" />
+                <BackUp backup_dist="-0.08" backup_speed="-0.07" time_allowance="5.0" error_code_id="{escape_reverse_error_code}" />
+              </ReactiveSequence>
+              <Nav502 op="escape_done" goal="{goal}" />
+              <Wait502 mode="post_turn" goal="{goal}" />
+              <Fallback name="InitialReversePlanOrStage2">
+                <Sequence name="InitialAfterReverse1PlanToOriginalGoal">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="start_plan" goal="{goal}" />
+                  <Fallback name="InitialAfterReverse1Planners">
+                    <Sequence name="InitialAfterReverse1Planners_CostAware502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterReverse1GridBased">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterReverse1TightGrid">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterReverse1Planners_CostNear502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterReverse1Planners_FreshRetry">
+                      <Wait wait_duration="0.4" />
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialAfterReverse1Planners_RC2Detour">
+                      <Nav502 op="health" goal="{goal}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                  </Fallback>
+                </Sequence>
+                <Sequence name="InitialReverse2">
+                  <Nav502 op="escape_probe" goal="{goal}" direction="reverse" distance="0.08" />
+                  <ReactiveSequence name="InitialReverseMotionHealth2">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="motion_event" goal="{goal}" />
+                    <BackUp backup_dist="-0.08" backup_speed="-0.07" time_allowance="5.0" error_code_id="{escape_reverse_error_code}" />
+                  </ReactiveSequence>
+                  <Nav502 op="escape_done" goal="{goal}" />
+                  <Wait502 mode="post_turn" goal="{goal}" />
+                  <Sequence name="InitialAfterReverse2PlanToOriginalGoal">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="start_plan" goal="{goal}" />
+                    <Fallback name="InitialAfterReverse2Planners">
+                      <Sequence name="InitialAfterReverse2Planners_CostAware502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterReverse2GridBased">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterReverse2TightGrid">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterReverse2Planners_CostNear502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterReverse2Planners_FreshRetry">
+                        <Wait wait_duration="0.4" />
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterReverse2Planners_RC2Detour">
+                        <Nav502 op="health" goal="{goal}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                    </Fallback>
+                  </Sequence>
+                </Sequence>
+              </Fallback>
+            </Sequence>
+            <Sequence name="InitialSideEscape">
+              <Nav502 op="side" goal="{goal}" angle="{side_angle502}" />
+              <ReactiveSequence name="InitialSideSpinGuard">
+                <Nav502 op="health" goal="{goal}" />
+                <Nav502 op="motion_event" goal="{goal}" />
+                <Spin spin_dist="{side_angle502}" time_allowance="9.0" />
+              </ReactiveSequence>
+              <Wait502 mode="post_turn" goal="{goal}" />
+              <Fallback name="InitialSide_PostSpinPlanOrSideAdvance">
+                <Sequence name="InitialSide_PostSpinPlanToOriginalGoal">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="start_plan" goal="{goal}" />
+                  <Fallback name="InitialSide_PostSpinPlanners">
+                    <Sequence name="InitialSide_PostSpinPlanners_CostAware502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialSide_PostSpinGridBased">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialSide_PostSpinTightGrid">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialSide_PostSpinPlanners_CostNear502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialSide_PostSpinFreshRetry">
+                      <Wait wait_duration="0.4" />
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="InitialSide_PostSpinPlanners_RC2Detour">
+                      <Nav502 op="health" goal="{goal}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                  </Fallback>
+                </Sequence>
+                <Sequence name="InitialSide_AdvanceThenReplan">
+                  <Nav502 op="side_forward" goal="{goal}" />
+                  <ReactiveSequence name="InitialSideForwardGuard">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="motion_event" goal="{goal}" />
+                    <DriveOnHeading dist_to_travel="0.30" speed="0.10" time_allowance="8.0" />
+                  </ReactiveSequence>
+                  <Wait502 mode="post_turn" goal="{goal}" />
+                  <Nav502 op="side_complete" goal="{goal}" />
+                  <Sequence name="InitialAfterSidePlanToOriginalGoal">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="start_plan" goal="{goal}" />
+                    <Fallback name="InitialAfterSidePlanners">
+                      <Sequence name="InitialAfterSidePlanners_CostAware502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterSideGridBased">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterSideTightGrid">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterSidePlanners_CostNear502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterSidePlanners_FreshRetry">
+                        <Wait wait_duration="0.4" />
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="InitialAfterSidePlanners_RC2Detour">
+                        <Nav502 op="health" goal="{goal}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                    </Fallback>
+                  </Sequence>
+                </Sequence>
+              </Fallback>
+            </Sequence>
+            <Sequence name="InitialFreshRoundForwardLastCheck">
+              <Wait502 mode="ready" goal="{goal}" />
+              <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+              <ReactiveSequence name="InitialFreshRoundForwardMotionGuard">
+                <Nav502 op="health" goal="{goal}" />
+                <Nav502 op="motion_event" goal="{goal}" />
+                <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+              </ReactiveSequence>
+              <Nav502 op="escape_done" goal="{goal}" />
+              <Wait502 mode="post_turn" goal="{goal}" />
+              <Nav502 op="start_plan" goal="{goal}" />
+              <Fallback name="InitialFreshRoundAfterForwardPlanners">
+                <Sequence name="InitialFreshRoundAfterForwardPlanners_CostAware502">
+                  <Nav502 op="health" goal="{goal}" />
+                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                </Sequence>
+                <Sequence name="InitialFreshRoundAfterForwardGridBased">
+                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                </Sequence>
+                <Sequence name="InitialFreshRoundAfterForwardTightGrid">
+                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                </Sequence>
+                <Sequence name="InitialFreshRoundAfterForwardPlanners_CostNear502">
+                  <Nav502 op="health" goal="{goal}" />
+                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                </Sequence>
+                <Sequence name="InitialFreshRoundAfterForwardPlanners_FreshRetry">
+                  <Wait wait_duration="0.4" />
+                  <Nav502 op="health" goal="{goal}" />
+                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                </Sequence>
+                <Sequence name="InitialFreshRoundAfterForwardPlanners_RC2Detour">
+                  <Nav502 op="health" goal="{goal}" />
+                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                </Sequence>
+              </Fallback>
+            </Sequence>
+            <Nav502 op="recovery_exhausted" goal="{goal}" />
+          </Fallback>
+        </Sequence>
+      </Fallback>
+      <Fallback name="FixedPathOrBoundedException">
+        <ReactiveSequence name="FollowFixedPath">
+          <Nav502 op="health" goal="{goal}" />
+          <Nav502 op="motion_event" goal="{goal}" />
+          <FollowPath path="{path}" controller_id="FollowPath" goal_checker_id="position_goal_checker" progress_checker_id="progress_checker" error_code_id="{follow_path_error_code}" />
+        </ReactiveSequence>
+        <Sequence name="ResumeSamePathAfterDataFault">
+          <Nav502 op="data_fault" goal="{goal}" />
+          <Wait502 mode="ready" goal="{goal}" />
+          <Wait502 mode="stopped" goal="{goal}" />
+          <Nav502 op="resume_data" goal="{goal}" />
+          <NativePath502 goal="{goal}" path="{path}" />
+          <ReactiveSequence name="FollowAfterDataRecovery">
+            <Nav502 op="health" goal="{goal}" />
+            <Nav502 op="motion_event" goal="{goal}" />
+            <FollowPath path="{path}" controller_id="FollowPath" goal_checker_id="position_goal_checker" progress_checker_id="progress_checker" error_code_id="{follow_path_error_code}" />
+          </ReactiveSequence>
+        </Sequence>
+        <Sequence name="OneObstructionEpisode">
+          <Nav502 op="follow_failed" goal="{goal}" error_code="{follow_path_error_code}" />
+          <Wait502 mode="post_turn" goal="{goal}" />
+          <Fallback name="ResumeOrOneReplacement">
+            <Sequence name="TransientObstacleCleared">
+              <Nav502 op="resume_same_if_clear" goal="{goal}" error_code="{follow_path_error_code}" />
+              <ReactiveSequence name="FollowSamePathOnce">
+                <Nav502 op="health" goal="{goal}" />
+                <Nav502 op="motion_event" goal="{goal}" />
+                <FollowPath path="{path}" controller_id="FollowPath" goal_checker_id="position_goal_checker" progress_checker_id="progress_checker" error_code_id="{follow_path_error_code}" />
+              </ReactiveSequence>
+            </Sequence>
+            <Sequence name="MPPIBackupFollow">
+              <Nav502 op="health" goal="{goal}" />
+              <ReactiveSequence name="MPPIBackupHealth">
+                <Nav502 op="health" goal="{goal}" />
+                <Nav502 op="motion_event" goal="{goal}" />
+                <FollowPath path="{path}" controller_id="DetourMPPI" goal_checker_id="position_goal_checker" progress_checker_id="progress_checker" error_code_id="{mppi_error_code}" />
+              </ReactiveSequence>
+            </Sequence>
+            <Sequence name="PlanReplacementAndFollow">
+              <Nav502 op="follow_failed" goal="{goal}" error_code="{follow_path_error_code}" />
+              <Wait502 mode="post_turn" goal="{goal}" />
+              <Nav502 op="health" goal="{goal}" />
+              <Fallback name="ReplacementOrManualEscape">
+                <Sequence name="ReplacementGridBased">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="start_plan" goal="{goal}" />
+                  <Fallback name="ReplacementGridBased_PlannerAlternatives">
+                    <Sequence name="ReplacementGridBased_PlannerAlternatives_CostAware502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="ReplacementGridBasedPrimary">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="ReplacementGridBasedTight">
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="ReplacementGridBased_PlannerAlternatives_CostNear502">
+                      <Nav502 op="health" goal="{goal}" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="ReplacementGridBasedFreshRetry">
+                      <Wait wait_duration="0.4" />
+                      <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                    <Sequence name="ReplacementGridBased_PlannerAlternatives_RC2Detour">
+                      <Nav502 op="health" goal="{goal}" />
+                      <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                      <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                    </Sequence>
+                  </Fallback>
+                </Sequence>
+                <Sequence name="AfterFailureBoundedRecovery">
+                  <Wait502 mode="stopped" goal="{goal}" />
+                  <Nav502 op="recovery_enter" goal="{goal}" />
+                  <Fallback name="AfterFailureForwardThenReverseThenSide">
+                    <Sequence name="AfterFailureForward1">
+                      <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                      <ReactiveSequence name="AfterFailureForwardMotionHealth1">
+                        <Nav502 op="health" goal="{goal}" />
+                        <Nav502 op="motion_event" goal="{goal}" />
+                        <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                      </ReactiveSequence>
+                      <Nav502 op="escape_done" goal="{goal}" />
+                      <Wait502 mode="post_turn" goal="{goal}" />
+                      <Fallback name="AfterFailureForwardPlanOrStage2">
+                        <Sequence name="AfterFailureAfterForward1PlanToOriginalGoal">
+                          <Nav502 op="health" goal="{goal}" />
+                          <Nav502 op="start_plan" goal="{goal}" />
+                          <Fallback name="AfterFailureAfterForward1Planners">
+                            <Sequence name="AfterFailureAfterForward1Planners_CostAware502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterForward1GridBased">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterForward1TightGrid">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterForward1Planners_CostNear502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterForward1Planners_FreshRetry">
+                              <Wait wait_duration="0.4" />
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterForward1Planners_RC2Detour">
+                              <Nav502 op="health" goal="{goal}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                          </Fallback>
+                        </Sequence>
+                        <Sequence name="AfterFailureForward2">
+                          <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                          <ReactiveSequence name="AfterFailureForwardMotionHealth2">
+                            <Nav502 op="health" goal="{goal}" />
+                            <Nav502 op="motion_event" goal="{goal}" />
+                            <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                          </ReactiveSequence>
+                          <Nav502 op="escape_done" goal="{goal}" />
+                          <Wait502 mode="post_turn" goal="{goal}" />
+                          <Fallback name="AfterFailureForwardPlanOrStage3">
+                            <Sequence name="AfterFailureAfterForward2PlanToOriginalGoal">
+                              <Nav502 op="health" goal="{goal}" />
+                              <Nav502 op="start_plan" goal="{goal}" />
+                              <Fallback name="AfterFailureAfterForward2Planners">
+                                <Sequence name="AfterFailureAfterForward2Planners_CostAware502">
+                                  <Nav502 op="health" goal="{goal}" />
+                                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                </Sequence>
+                                <Sequence name="AfterFailureAfterForward2GridBased">
+                                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                </Sequence>
+                                <Sequence name="AfterFailureAfterForward2TightGrid">
+                                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                </Sequence>
+                                <Sequence name="AfterFailureAfterForward2Planners_CostNear502">
+                                  <Nav502 op="health" goal="{goal}" />
+                                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                </Sequence>
+                                <Sequence name="AfterFailureAfterForward2Planners_FreshRetry">
+                                  <Wait wait_duration="0.4" />
+                                  <Nav502 op="health" goal="{goal}" />
+                                  <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                </Sequence>
+                                <Sequence name="AfterFailureAfterForward2Planners_RC2Detour">
+                                  <Nav502 op="health" goal="{goal}" />
+                                  <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                                  <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                </Sequence>
+                              </Fallback>
+                            </Sequence>
+                            <Sequence name="AfterFailureForward3">
+                              <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                              <ReactiveSequence name="AfterFailureForwardMotionHealth3">
+                                <Nav502 op="health" goal="{goal}" />
+                                <Nav502 op="motion_event" goal="{goal}" />
+                                <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                              </ReactiveSequence>
+                              <Nav502 op="escape_done" goal="{goal}" />
+                              <Wait502 mode="post_turn" goal="{goal}" />
+                              <Sequence name="AfterFailureAfterForward3PlanToOriginalGoal">
+                                <Nav502 op="health" goal="{goal}" />
+                                <Nav502 op="start_plan" goal="{goal}" />
+                                <Fallback name="AfterFailureAfterForward3Planners">
+                                  <Sequence name="AfterFailureAfterForward3Planners_CostAware502">
+                                    <Nav502 op="health" goal="{goal}" />
+                                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                  </Sequence>
+                                  <Sequence name="AfterFailureAfterForward3GridBased">
+                                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                  </Sequence>
+                                  <Sequence name="AfterFailureAfterForward3TightGrid">
+                                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                  </Sequence>
+                                  <Sequence name="AfterFailureAfterForward3Planners_CostNear502">
+                                    <Nav502 op="health" goal="{goal}" />
+                                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                  </Sequence>
+                                  <Sequence name="AfterFailureAfterForward3Planners_FreshRetry">
+                                    <Wait wait_duration="0.4" />
+                                    <Nav502 op="health" goal="{goal}" />
+                                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                  </Sequence>
+                                  <Sequence name="AfterFailureAfterForward3Planners_RC2Detour">
+                                    <Nav502 op="health" goal="{goal}" />
+                                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                                  </Sequence>
+                                </Fallback>
+                              </Sequence>
+                            </Sequence>
+                          </Fallback>
+                        </Sequence>
+                      </Fallback>
+                    </Sequence>
+                    <Sequence name="AfterFailureReverse1">
+                      <Nav502 op="escape_probe" goal="{goal}" direction="reverse" distance="0.08" />
+                      <ReactiveSequence name="AfterFailureReverseMotionHealth1">
+                        <Nav502 op="health" goal="{goal}" />
+                        <Nav502 op="motion_event" goal="{goal}" />
+                        <BackUp backup_dist="-0.08" backup_speed="-0.07" time_allowance="5.0" error_code_id="{escape_reverse_error_code}" />
+                      </ReactiveSequence>
+                      <Nav502 op="escape_done" goal="{goal}" />
+                      <Wait502 mode="post_turn" goal="{goal}" />
+                      <Fallback name="AfterFailureReversePlanOrStage2">
+                        <Sequence name="AfterFailureAfterReverse1PlanToOriginalGoal">
+                          <Nav502 op="health" goal="{goal}" />
+                          <Nav502 op="start_plan" goal="{goal}" />
+                          <Fallback name="AfterFailureAfterReverse1Planners">
+                            <Sequence name="AfterFailureAfterReverse1Planners_CostAware502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterReverse1GridBased">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterReverse1TightGrid">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterReverse1Planners_CostNear502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterReverse1Planners_FreshRetry">
+                              <Wait wait_duration="0.4" />
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureAfterReverse1Planners_RC2Detour">
+                              <Nav502 op="health" goal="{goal}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                          </Fallback>
+                        </Sequence>
+                        <Sequence name="AfterFailureReverse2">
+                          <Nav502 op="escape_probe" goal="{goal}" direction="reverse" distance="0.08" />
+                          <ReactiveSequence name="AfterFailureReverseMotionHealth2">
+                            <Nav502 op="health" goal="{goal}" />
+                            <Nav502 op="motion_event" goal="{goal}" />
+                            <BackUp backup_dist="-0.08" backup_speed="-0.07" time_allowance="5.0" error_code_id="{escape_reverse_error_code}" />
+                          </ReactiveSequence>
+                          <Nav502 op="escape_done" goal="{goal}" />
+                          <Wait502 mode="post_turn" goal="{goal}" />
+                          <Sequence name="AfterFailureAfterReverse2PlanToOriginalGoal">
+                            <Nav502 op="health" goal="{goal}" />
+                            <Nav502 op="start_plan" goal="{goal}" />
+                            <Fallback name="AfterFailureAfterReverse2Planners">
+                              <Sequence name="AfterFailureAfterReverse2Planners_CostAware502">
+                                <Nav502 op="health" goal="{goal}" />
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterReverse2GridBased">
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterReverse2TightGrid">
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterReverse2Planners_CostNear502">
+                                <Nav502 op="health" goal="{goal}" />
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterReverse2Planners_FreshRetry">
+                                <Wait wait_duration="0.4" />
+                                <Nav502 op="health" goal="{goal}" />
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterReverse2Planners_RC2Detour">
+                                <Nav502 op="health" goal="{goal}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                            </Fallback>
+                          </Sequence>
+                        </Sequence>
+                      </Fallback>
+                    </Sequence>
+                    <Sequence name="AfterFailureSideEscape">
+                      <Nav502 op="side" goal="{goal}" angle="{side_angle502}" />
+                      <ReactiveSequence name="AfterFailureSideSpinGuard">
+                        <Nav502 op="health" goal="{goal}" />
+                        <Nav502 op="motion_event" goal="{goal}" />
+                        <Spin spin_dist="{side_angle502}" time_allowance="9.0" />
+                      </ReactiveSequence>
+                      <Wait502 mode="post_turn" goal="{goal}" />
+                      <Fallback name="AfterFailureSide_PostSpinPlanOrSideAdvance">
+                        <Sequence name="AfterFailureSide_PostSpinPlanToOriginalGoal">
+                          <Nav502 op="health" goal="{goal}" />
+                          <Nav502 op="start_plan" goal="{goal}" />
+                          <Fallback name="AfterFailureSide_PostSpinPlanners">
+                            <Sequence name="AfterFailureSide_PostSpinPlanners_CostAware502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureSide_PostSpinGridBased">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureSide_PostSpinTightGrid">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureSide_PostSpinPlanners_CostNear502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureSide_PostSpinFreshRetry">
+                              <Wait wait_duration="0.4" />
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="AfterFailureSide_PostSpinPlanners_RC2Detour">
+                              <Nav502 op="health" goal="{goal}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                          </Fallback>
+                        </Sequence>
+                        <Sequence name="AfterFailureSide_AdvanceThenReplan">
+                          <Nav502 op="side_forward" goal="{goal}" />
+                          <ReactiveSequence name="AfterFailureSideForwardGuard">
+                            <Nav502 op="health" goal="{goal}" />
+                            <Nav502 op="motion_event" goal="{goal}" />
+                            <DriveOnHeading dist_to_travel="0.30" speed="0.10" time_allowance="8.0" />
+                          </ReactiveSequence>
+                          <Wait502 mode="post_turn" goal="{goal}" />
+                          <Nav502 op="side_complete" goal="{goal}" />
+                          <Sequence name="AfterFailureAfterSidePlanToOriginalGoal">
+                            <Nav502 op="health" goal="{goal}" />
+                            <Nav502 op="start_plan" goal="{goal}" />
+                            <Fallback name="AfterFailureAfterSidePlanners">
+                              <Sequence name="AfterFailureAfterSidePlanners_CostAware502">
+                                <Nav502 op="health" goal="{goal}" />
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterSideGridBased">
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterSideTightGrid">
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterSidePlanners_CostNear502">
+                                <Nav502 op="health" goal="{goal}" />
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterSidePlanners_FreshRetry">
+                                <Wait wait_duration="0.4" />
+                                <Nav502 op="health" goal="{goal}" />
+                                <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                              <Sequence name="AfterFailureAfterSidePlanners_RC2Detour">
+                                <Nav502 op="health" goal="{goal}" />
+                                <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                                <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                              </Sequence>
+                            </Fallback>
+                          </Sequence>
+                        </Sequence>
+                      </Fallback>
+                    </Sequence>
+                    <Sequence name="AfterFailureFreshRoundForwardLastCheck">
+                      <Wait502 mode="ready" goal="{goal}" />
+                      <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                      <ReactiveSequence name="AfterFailureFreshRoundForwardMotionGuard">
+                        <Nav502 op="health" goal="{goal}" />
+                        <Nav502 op="motion_event" goal="{goal}" />
+                        <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                      </ReactiveSequence>
+                      <Nav502 op="escape_done" goal="{goal}" />
+                      <Wait502 mode="post_turn" goal="{goal}" />
+                      <Nav502 op="start_plan" goal="{goal}" />
+                      <Fallback name="AfterFailureFreshRoundAfterForwardPlanners">
+                        <Sequence name="AfterFailureFreshRoundAfterForwardPlanners_CostAware502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="AfterFailureFreshRoundAfterForwardGridBased">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="AfterFailureFreshRoundAfterForwardTightGrid">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="AfterFailureFreshRoundAfterForwardPlanners_CostNear502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="AfterFailureFreshRoundAfterForwardPlanners_FreshRetry">
+                          <Wait wait_duration="0.4" />
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="AfterFailureFreshRoundAfterForwardPlanners_RC2Detour">
+                          <Nav502 op="health" goal="{goal}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                      </Fallback>
+                    </Sequence>
+                    <Nav502 op="recovery_exhausted" goal="{goal}" />
+                  </Fallback>
+                </Sequence>
+              </Fallback>
+              <ReactiveSequence name="FollowReplacementFixedPath">
+                <Nav502 op="health" goal="{goal}" />
+                <Nav502 op="motion_event" goal="{goal}" />
+                <FollowPath path="{path}" controller_id="FollowPath" goal_checker_id="position_goal_checker" progress_checker_id="progress_checker" error_code_id="{follow_path_error_code}" />
+              </ReactiveSequence>
+            </Sequence>
+          </Fallback>
+        </Sequence>
+      </Fallback>
+      <Fallback name="FinalHeadingOrBoundedRecovery">
+        <Sequence name="FinalHeadingOnly">
+          <Nav502 op="prepare_final" goal="{goal}" />
+          <NativePath502 goal="{goal}" path="{path}" />
+          <ReactiveSequence name="FinalHeadingHealth">
+            <Nav502 op="health" goal="{goal}" />
+            <FollowPath path="{path}" controller_id="PreciseGoal" goal_checker_id="goal_checker" progress_checker_id="rotation_progress_checker" error_code_id="{align_goal_error_code}" />
+          </ReactiveSequence>
+        </Sequence>
+        <Sequence name="RC2FinalReplanWithoutMotionRecovery">
+          <Wait502 mode="stopped" goal="{goal}" />
+          <Nav502 op="start_plan" goal="{goal}" />
+          <Fallback name="RC2Final_InitialGridBased_PlannerAlternatives">
+            <Sequence name="RC2Final_InitialGridBased_PlannerAlternatives_CostAware502">
+              <Nav502 op="health" goal="{goal}" />
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="RC2Final_InitialGridBasedPrimary">
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="RC2Final_InitialGridBasedTight">
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="RC2Final_InitialGridBased_PlannerAlternatives_CostNear502">
+              <Nav502 op="health" goal="{goal}" />
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="RC2Final_InitialGridBasedFreshRetry">
+              <Wait wait_duration="0.4" />
+              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+            <Sequence name="RC2Final_InitialGridBased_PlannerAlternatives_RC2Detour">
+              <Nav502 op="health" goal="{goal}" />
+              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+            </Sequence>
+          </Fallback>
+          <ReactiveSequence name="RC2FinalReapproach">
+            <Nav502 op="health" goal="{goal}" />
+            <Nav502 op="motion_event" goal="{goal}" />
+            <FollowPath path="{path}" controller_id="FollowPath" goal_checker_id="position_goal_checker" progress_checker_id="progress_checker" error_code_id="{follow_path_error_code}" />
+          </ReactiveSequence>
+          <Sequence name="RC2FinalHeadingRetry">
+            <Nav502 op="prepare_final" goal="{goal}" />
+            <NativePath502 goal="{goal}" path="{path}" />
+            <ReactiveSequence name="FinalHeadingHealth">
+              <Nav502 op="health" goal="{goal}" />
+              <FollowPath path="{path}" controller_id="PreciseGoal" goal_checker_id="goal_checker" progress_checker_id="rotation_progress_checker" error_code_id="{align_goal_error_code}" />
+            </ReactiveSequence>
+          </Sequence>
+        </Sequence>
+        <Sequence name="FinalAlignmentAfterRecovery">
+          <Sequence name="FinalBoundedRecovery">
+            <Wait502 mode="stopped" goal="{goal}" />
+            <Nav502 op="recovery_enter" goal="{goal}" />
+            <Fallback name="FinalForwardThenReverseThenSide">
+              <Sequence name="FinalForward1">
+                <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                <ReactiveSequence name="FinalForwardMotionHealth1">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="motion_event" goal="{goal}" />
+                  <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                </ReactiveSequence>
+                <Nav502 op="escape_done" goal="{goal}" />
+                <Wait502 mode="post_turn" goal="{goal}" />
+                <Fallback name="FinalForwardPlanOrStage2">
+                  <Sequence name="FinalAfterForward1PlanToOriginalGoal">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="start_plan" goal="{goal}" />
+                    <Fallback name="FinalAfterForward1Planners">
+                      <Sequence name="FinalAfterForward1Planners_CostAware502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterForward1GridBased">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterForward1TightGrid">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterForward1Planners_CostNear502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterForward1Planners_FreshRetry">
+                        <Wait wait_duration="0.4" />
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterForward1Planners_RC2Detour">
+                        <Nav502 op="health" goal="{goal}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                    </Fallback>
+                  </Sequence>
+                  <Sequence name="FinalForward2">
+                    <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                    <ReactiveSequence name="FinalForwardMotionHealth2">
+                      <Nav502 op="health" goal="{goal}" />
+                      <Nav502 op="motion_event" goal="{goal}" />
+                      <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                    </ReactiveSequence>
+                    <Nav502 op="escape_done" goal="{goal}" />
+                    <Wait502 mode="post_turn" goal="{goal}" />
+                    <Fallback name="FinalForwardPlanOrStage3">
+                      <Sequence name="FinalAfterForward2PlanToOriginalGoal">
+                        <Nav502 op="health" goal="{goal}" />
+                        <Nav502 op="start_plan" goal="{goal}" />
+                        <Fallback name="FinalAfterForward2Planners">
+                          <Sequence name="FinalAfterForward2Planners_CostAware502">
+                            <Nav502 op="health" goal="{goal}" />
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="FinalAfterForward2GridBased">
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="FinalAfterForward2TightGrid">
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="FinalAfterForward2Planners_CostNear502">
+                            <Nav502 op="health" goal="{goal}" />
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="FinalAfterForward2Planners_FreshRetry">
+                            <Wait wait_duration="0.4" />
+                            <Nav502 op="health" goal="{goal}" />
+                            <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                          <Sequence name="FinalAfterForward2Planners_RC2Detour">
+                            <Nav502 op="health" goal="{goal}" />
+                            <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                            <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                          </Sequence>
+                        </Fallback>
+                      </Sequence>
+                      <Sequence name="FinalForward3">
+                        <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                        <ReactiveSequence name="FinalForwardMotionHealth3">
+                          <Nav502 op="health" goal="{goal}" />
+                          <Nav502 op="motion_event" goal="{goal}" />
+                          <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                        </ReactiveSequence>
+                        <Nav502 op="escape_done" goal="{goal}" />
+                        <Wait502 mode="post_turn" goal="{goal}" />
+                        <Sequence name="FinalAfterForward3PlanToOriginalGoal">
+                          <Nav502 op="health" goal="{goal}" />
+                          <Nav502 op="start_plan" goal="{goal}" />
+                          <Fallback name="FinalAfterForward3Planners">
+                            <Sequence name="FinalAfterForward3Planners_CostAware502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="FinalAfterForward3GridBased">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="FinalAfterForward3TightGrid">
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="FinalAfterForward3Planners_CostNear502">
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="FinalAfterForward3Planners_FreshRetry">
+                              <Wait wait_duration="0.4" />
+                              <Nav502 op="health" goal="{goal}" />
+                              <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                            <Sequence name="FinalAfterForward3Planners_RC2Detour">
+                              <Nav502 op="health" goal="{goal}" />
+                              <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                              <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                            </Sequence>
+                          </Fallback>
+                        </Sequence>
+                      </Sequence>
+                    </Fallback>
+                  </Sequence>
+                </Fallback>
+              </Sequence>
+              <Sequence name="FinalReverse1">
+                <Nav502 op="escape_probe" goal="{goal}" direction="reverse" distance="0.08" />
+                <ReactiveSequence name="FinalReverseMotionHealth1">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="motion_event" goal="{goal}" />
+                  <BackUp backup_dist="-0.08" backup_speed="-0.07" time_allowance="5.0" error_code_id="{escape_reverse_error_code}" />
+                </ReactiveSequence>
+                <Nav502 op="escape_done" goal="{goal}" />
+                <Wait502 mode="post_turn" goal="{goal}" />
+                <Fallback name="FinalReversePlanOrStage2">
+                  <Sequence name="FinalAfterReverse1PlanToOriginalGoal">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="start_plan" goal="{goal}" />
+                    <Fallback name="FinalAfterReverse1Planners">
+                      <Sequence name="FinalAfterReverse1Planners_CostAware502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterReverse1GridBased">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterReverse1TightGrid">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterReverse1Planners_CostNear502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterReverse1Planners_FreshRetry">
+                        <Wait wait_duration="0.4" />
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalAfterReverse1Planners_RC2Detour">
+                        <Nav502 op="health" goal="{goal}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                    </Fallback>
+                  </Sequence>
+                  <Sequence name="FinalReverse2">
+                    <Nav502 op="escape_probe" goal="{goal}" direction="reverse" distance="0.08" />
+                    <ReactiveSequence name="FinalReverseMotionHealth2">
+                      <Nav502 op="health" goal="{goal}" />
+                      <Nav502 op="motion_event" goal="{goal}" />
+                      <BackUp backup_dist="-0.08" backup_speed="-0.07" time_allowance="5.0" error_code_id="{escape_reverse_error_code}" />
+                    </ReactiveSequence>
+                    <Nav502 op="escape_done" goal="{goal}" />
+                    <Wait502 mode="post_turn" goal="{goal}" />
+                    <Sequence name="FinalAfterReverse2PlanToOriginalGoal">
+                      <Nav502 op="health" goal="{goal}" />
+                      <Nav502 op="start_plan" goal="{goal}" />
+                      <Fallback name="FinalAfterReverse2Planners">
+                        <Sequence name="FinalAfterReverse2Planners_CostAware502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterReverse2GridBased">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterReverse2TightGrid">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterReverse2Planners_CostNear502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterReverse2Planners_FreshRetry">
+                          <Wait wait_duration="0.4" />
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterReverse2Planners_RC2Detour">
+                          <Nav502 op="health" goal="{goal}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                      </Fallback>
+                    </Sequence>
+                  </Sequence>
+                </Fallback>
+              </Sequence>
+              <Sequence name="FinalSideEscape">
+                <Nav502 op="side" goal="{goal}" angle="{side_angle502}" />
+                <ReactiveSequence name="FinalSideSpinGuard">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="motion_event" goal="{goal}" />
+                  <Spin spin_dist="{side_angle502}" time_allowance="9.0" />
+                </ReactiveSequence>
+                <Wait502 mode="post_turn" goal="{goal}" />
+                <Fallback name="FinalSide_PostSpinPlanOrSideAdvance">
+                  <Sequence name="FinalSide_PostSpinPlanToOriginalGoal">
+                    <Nav502 op="health" goal="{goal}" />
+                    <Nav502 op="start_plan" goal="{goal}" />
+                    <Fallback name="FinalSide_PostSpinPlanners">
+                      <Sequence name="FinalSide_PostSpinPlanners_CostAware502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalSide_PostSpinGridBased">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalSide_PostSpinTightGrid">
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalSide_PostSpinPlanners_CostNear502">
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalSide_PostSpinFreshRetry">
+                        <Wait wait_duration="0.4" />
+                        <Nav502 op="health" goal="{goal}" />
+                        <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                      <Sequence name="FinalSide_PostSpinPlanners_RC2Detour">
+                        <Nav502 op="health" goal="{goal}" />
+                        <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                        <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                      </Sequence>
+                    </Fallback>
+                  </Sequence>
+                  <Sequence name="FinalSide_AdvanceThenReplan">
+                    <Nav502 op="side_forward" goal="{goal}" />
+                    <ReactiveSequence name="FinalSideForwardGuard">
+                      <Nav502 op="health" goal="{goal}" />
+                      <Nav502 op="motion_event" goal="{goal}" />
+                      <DriveOnHeading dist_to_travel="0.30" speed="0.10" time_allowance="8.0" />
+                    </ReactiveSequence>
+                    <Wait502 mode="post_turn" goal="{goal}" />
+                    <Nav502 op="side_complete" goal="{goal}" />
+                    <Sequence name="FinalAfterSidePlanToOriginalGoal">
+                      <Nav502 op="health" goal="{goal}" />
+                      <Nav502 op="start_plan" goal="{goal}" />
+                      <Fallback name="FinalAfterSidePlanners">
+                        <Sequence name="FinalAfterSidePlanners_CostAware502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterSideGridBased">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterSideTightGrid">
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterSidePlanners_CostNear502">
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterSidePlanners_FreshRetry">
+                          <Wait wait_duration="0.4" />
+                          <Nav502 op="health" goal="{goal}" />
+                          <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                        <Sequence name="FinalAfterSidePlanners_RC2Detour">
+                          <Nav502 op="health" goal="{goal}" />
+                          <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                          <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                        </Sequence>
+                      </Fallback>
+                    </Sequence>
+                  </Sequence>
+                </Fallback>
+              </Sequence>
+              <Sequence name="FinalFreshRoundForwardLastCheck">
+                <Wait502 mode="ready" goal="{goal}" />
+                <Nav502 op="escape_probe" goal="{goal}" direction="forward" distance="0.08" />
+                <ReactiveSequence name="FinalFreshRoundForwardMotionGuard">
+                  <Nav502 op="health" goal="{goal}" />
+                  <Nav502 op="motion_event" goal="{goal}" />
+                  <DriveOnHeading dist_to_travel="0.08" speed="0.08" time_allowance="5.0" error_code_id="{escape_forward_error_code}" />
+                </ReactiveSequence>
+                <Nav502 op="escape_done" goal="{goal}" />
+                <Wait502 mode="post_turn" goal="{goal}" />
+                <Nav502 op="start_plan" goal="{goal}" />
+                <Fallback name="FinalFreshRoundAfterForwardPlanners">
+                  <Sequence name="FinalFreshRoundAfterForwardPlanners_CostAware502">
+                    <Nav502 op="health" goal="{goal}" />
+                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostAware502" error_code_id="{compute_path_error_code}" />
+                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                  </Sequence>
+                  <Sequence name="FinalFreshRoundAfterForwardGridBased">
+                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                  </Sequence>
+                  <Sequence name="FinalFreshRoundAfterForwardTightGrid">
+                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="TightGrid" error_code_id="{compute_path_error_code}" />
+                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                  </Sequence>
+                  <Sequence name="FinalFreshRoundAfterForwardPlanners_CostNear502">
+                    <Nav502 op="health" goal="{goal}" />
+                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="CostNear502" error_code_id="{compute_path_error_code}" />
+                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" raw_geometry="true" />
+                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                  </Sequence>
+                  <Sequence name="FinalFreshRoundAfterForwardPlanners_FreshRetry">
+                    <Wait wait_duration="0.4" />
+                    <Nav502 op="health" goal="{goal}" />
+                    <ComputePathToPose goal="{goal}" path="{candidate502}" planner_id="GridBased" error_code_id="{compute_path_error_code}" />
+                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" selected_path="{candidate502}" />
+                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                  </Sequence>
+                  <Sequence name="FinalFreshRoundAfterForwardPlanners_RC2Detour">
+                    <Nav502 op="health" goal="{goal}" />
+                    <NativePath502 goal="{goal}" path="{candidate502}" adaptive="true" detour_only="true" selected_path="{candidate502}" />
+                    <Nav502 op="commit" goal="{goal}" candidate="{candidate502}" />
+                  </Sequence>
+                </Fallback>
+              </Sequence>
+              <Nav502 op="recovery_exhausted" goal="{goal}" />
+            </Fallback>
+          </Sequence>
+          <Nav502 op="prepare_final" goal="{goal}" />
+          <NativePath502 goal="{goal}" path="{path}" />
+          <ReactiveSequence name="FinalHeadingAfterRecoveryGuard">
+            <Nav502 op="health" goal="{goal}" />
+            <FollowPath path="{path}" controller_id="PreciseGoal" goal_checker_id="goal_checker" progress_checker_id="rotation_progress_checker" error_code_id="{final_retry_error_code}" />
+          </ReactiveSequence>
+        </Sequence>
+      </Fallback>
+    </Sequence>
+  </BehaviorTree>
+</root>

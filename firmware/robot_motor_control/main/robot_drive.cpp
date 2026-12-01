@@ -422,9 +422,9 @@ void controlTask(void*){
 
     } else {
         headingGuardIdleTicks = 0;
-    }
+    }    
 
-
+    
     if(!calibrated||!ENABLE_MOTOR_OUTPUT){debugInterlock=MotorInterlock::OUTPUT_DISABLED;
       motors(0,0);targetL=targetR=0;goto report;}
     if(state==State::FAULT){motors(0,0);targetL=targetR=0;goto report;}

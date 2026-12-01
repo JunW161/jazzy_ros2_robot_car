@@ -35,3 +35,23 @@ sdkconfig.old
 *.backup*
 *.db3
 *.mcap
+
+# RC2 structured candidate
+build/
+install/
+log/
+backups/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.bak
+*.bak_*
+*.backup
+*.backup_*
+.env
+.env.*
+sdkconfig
+sdkconfig.old
+*.pem
+*.key
+.robot_web_install.lock
